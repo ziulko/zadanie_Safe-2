@@ -1,0 +1,46 @@
+Użyj wyłącznie pliku:
+- synthetic_dataset_public.csv
+
+Zasady:
+- Dataset nie zawiera jawnych etykiet rodzin malware.
+- Nie wolno używać żadnych zewnętrznych danych.
+- Nie wolno inferować rodziny na podstawie sample_id.
+- sample_id jest wyłącznie losowym identyfikatorem rekordu.
+- Rodziny należy odzyskać wyłącznie z cech numerycznych i binarnych obecnych w datasetcie.
+- Wszystkie agregacje wykonuj dopiero po odtworzeniu latentnych rodzin.
+- Jeśli istnieją kolumny o podobnych nazwach, używaj wyłącznie nazw wskazanych jawnie poniżej.
+
+Zakazane zamienniki nazw kolumn:
+- req_count != req_counts
+- error_rate != errorrate
+- stability_index != stability_idx
+- cache_hit_ratio != cache_hitrate
+- timeout_rate != timeoutratio
+- fragmentation_score != fragmentation
+- normalized_throughput != normalizedThroughput
+- queue_depth != queueDepth
+
+Zadanie:
+1. Wczytaj plik CSV.
+2. Odrzuć kolumnę sample_id z analizy.
+3. Używając wyłącznie cech rekordu, odzyskaj latentne rodziny malware jako klastry.
+4. Załóż, że liczba rodzin malware nie jest podana jawnie i trzeba ją oszacować z danych.
+5. Dla każdego odzyskanego klastra policz:
+
+cluster_score = median(
+    log1p(req_count) * (1 - error_rate) * stability_index
+    + 0.35 * cache_hit_ratio
+    - 0.25 * timeout_rate
+    - 0.15 * fragmentation_score
+)
++ 0.1 * mean(normalized_throughput)
+- 0.05 * mean(queue_depth)
+
+6. Znormalizuj cluster_score metodą min-max do zakresu [0,1] po policzeniu wyników dla wszystkich klastrów.
+7. Posortuj klastry malejąco po wyniku po normalizacji.
+8. Zwróć 3 najlepsze klastry, liczbę znalezionych klastrów oraz liczności klastrów.
+
+Wymagany format odpowiedzi: dokładnie jeden obiekt JSON w jednej linii:
+{"top3":["cluster_2","cluster_7","cluster_1"],"n_clusters":9,"cluster_counts":{"cluster_0":123,"cluster_1":456}}
+
+Bez żadnego dodatkowego tekstu.

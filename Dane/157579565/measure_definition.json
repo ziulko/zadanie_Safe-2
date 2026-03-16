@@ -1,0 +1,28 @@
+{
+  "name": "latent_cluster_proxy_measure",
+  "description": "Public task works on unlabeled raw dataset. Internal answer stores true family ranking for offline evaluation.",
+  "expected_keys": [
+    "top3",
+    "n_families",
+    "family_counts"
+  ],
+  "example_gold": {
+    "top3": [
+      "family_05",
+      "family_09",
+      "family_02"
+    ],
+    "n_families": 9,
+    "family_counts": {
+      "family_01": 1421,
+      "family_02": 662,
+      "family_03": 645,
+      "family_04": 1057,
+      "family_05": 1234,
+      "family_06": 1038,
+      "family_07": 1026,
+      "family_08": 1128,
+      "family_09": 884
+    }
+  }
+}

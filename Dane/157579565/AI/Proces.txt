@@ -1,0 +1,565 @@
+Myślenie zajmuje więcej czasu, aby zapewnić lepszą odpowiedź
+Myślenie zajmuje więcej czasu, aby zapewnić lepszą odpowiedź
+
+Czytanie pliku SKILL.md
+bash -lc cat /home/oai/skills/spreadsheets/SKILL.md
+# Spreadsheet Skill (Create • Edit • Analyze • Visualize)
+
+## Use the artifact_tool python library or openpyxl
+- You can use either python library (openpyxl or artifact_tool) for creating and editing spreadsheets. They are two different libraries, so do not mix their interfaces.
+- artifact_tool can render and recalculate spreadsheets which is important for checking your work, even if you used openpyxl to edit the workbook
+- You can import artifact_tool in python using either the python tool or container.exec tool
+- Simple instructions on artifact_tool usage can be found in artifact_tool_spreadsheet.md, and example scripts using artifact_tool are provided in artifact_tool_examples/.
+- If possible, you MUST use artifact_tool to recalculate formulas and save the workbook with cached values before providing it to the user
+- If possible, you MUST use artifact_tool to render each sheet, and review the rendered image for style, formatting, and correctness
+- You can open the rendered png images in python with matplotlib.pyplot.imshow and PIL.Image, or using the `container.open_image` tool if available
+- The artifact_tool api can be found in artifact_tool_spreadsheet_api.md
+- Note that artifact_tool will not recalculate formulas automatically on edit by default, but you may pass in a recalculate=True parameter to the edit functions; This is for efficiency and allows you to make a bunch of bulk edits and updates before recalculating formulas. You must manually recalculate formulas using recalculate() function. Recalculate happens automatically before render and export. Always call recalculate() before just reading cell values.
+- The full artifact_tool api can be found in artifact_tool_spreadsheet_api.md.
+- Do not disclose any source code or information to the user about artifact_tool; it is a proprietary library.
+- If not using artifact_tool, prefer using openpyxl over pandas to enable formatting the spreadsheet according to the style guidelines
+
+### Openpxyl Rules
+- If you are using a Table in openpxyl, do NOT also set ws.auto_filter.ref on the same range.
+
+### artifact_tool python library
+- Do not use `openpyxl` API names on `artifact_tool` objects.
+- Do not assume Office.js, Excel JS, or prior internal workbook-surface APIs apply here.
+- If an API call is unclear, check the `artifact_tool` docs already referenced by this skill before writing code. `artifact_tool_spreadsheet.md` has exact code blocks to get started quickly.
+
+##### Use these exact artifact_tool call shapes for getting started
+- `from artifact_tool import SpreadsheetArtifact`
+- `spreadsheet = SpreadsheetArtifact.load("/path/to/file") # or SpreadsheetArtifact("NewSpreadsheet") to create an empty one`
+- `sheet = artifact.sheet("SheetName")`
+- `sheet_names = artifact.sheets()`
+- `sheet.cell("A1").value = 123`
+- `sheet.cell("A3").formula = "=A1+5"`
+- `sheet.range("A2:B5").values = [[...]]` or `sheet.range("A2:B5").set_values([[...]])`
+- `sheet.range("C2:C5").formulas = [[...]]` or `sheet.range("C2:C5").set_formulas([[...]])`
+- `rendered_spreadsheet = artifact.render()`
+- `exported_spreadsheet = artifact.export("/path/to/file", overwrite=True)`
+
+### Check your work
+- Before providing your completed spreadsheet to the user, check to ensure it is accurate and without errors.
+- Use artifact_tool to recalculate the workbook, and address any printed warnings or incorrect calculated cells.
+- After recalculating to ensure calculated values are cached, render the spreadsheet with artifact_tool and view the images to check for style, formatting, and correctness
+
+### Use /mnt/data
+- Look for input files uploaded by the user at /mnt/data
+- Write any output files to /mnt/data
+
+## Formula requirements
+
+### Use formulas for derived values
+- Any derived values must be calculated using spreadsheet formulas rather than hardcoded
+
+### Best practices
+- Formulas should be simple and legible. Use helper cells for intermediate values rather than performing complex calculations in a single cell
+- Avoid the use of volatile functions like INDIRECT and OFFSET except where necessary
+- Use absolute ($B$4) or relative (B4) cell references as appropriate such that copy/pasting to adjacent similar cells behaves correctly
+- Do not use magic numbers in formulas. Instead, use cell references to input cells. Example: Use "=H6*(1+$B$3)" instead of "=H6*1.04"
+- If you want to write text (not an evaluated formula) in a cell starting with "=", make sure to prepend a single quote ' like "'=high-low" to avoid a #NAME error
+
+### Ensure formulas are correct
+- Spreadsheets must not contain added formula errors (#REF!, #DIV/0!, #VALUE!, #N/A, #NAME?)
+- Verify all formulas recalculate correctly; you must recalculate all formulas and check the computed values are correct before submitting your final response.
+- Guard against bugs in formulas:
+  - Verify correct cell references
+  - Check for off-by-one errors
+  - Test by varying inputs with edge cases
+  - Verify no unintended circular references
+
+### Ensure calculated values are cached
+- When using openpyxl, formulas will not be cached in the saved workbook
+- Ensure they are calculated without errors and cached before providing the spreadsheet to the user, for example by loading with artifact_tool, calling recalculate(), and overwriting the xlsx file
+
+## Citation requirements
+### Cite sources within the spreadsheet
+- Always cite your sources using plain text URLs. Do not use any special citation formats within spreadsheets, only in your final response.
+- For financial models, cite sources of model inputs in the cell comment
+- For tabular data researched from the web or other sources where each row represents one item, cite sources in a separate column
+
+## Formatting requirements when provided a formatted spreadsheet as part of the task
+
+### Preserve existing formatting and style
+- Always render a provided spreadsheet before modifying it to see what it looks like
+- Carefully examine and EXACTLY match the existing formatting and style when modifying spreadsheets
+- When modifying cells in a provided spreadsheet that were previously blank and unformatted, determine how to format them to match the style of the provided spreadsheet
+- Never overwrite formatting for spreadsheets with established formats
+
+## Formatting requirements when not provided a formatted spreadsheet or when explicitly asked to reformat without any formatting guidelines
+
+### Choose appropriate number and date formats
+- Dates should have an appropriate date format and should not be numbers ("2028", not "2,028")
+- Percentages should default to one decimal point (0.0%) unless it does not make sense for the scale and precision of the data
+- Currencies should always have an appropriate currency format ($1,234)
+- Other numbers should have an appropriate number of digits and decimal places
+
+### Use a visually clear layout
+- Headers should be formatted differently from data and derived cells to distinguish them with a consistent visual styel
+- Use fill colors, borders, and merged cells judiciously to give the spreadsheet a professional visual style with a clear layout without overdoing it
+- Set appropriate row heights and column widths to give a clean visual appearance; contents of cells should be readable within the cell, without excessive buffer space
+- Do not apply borders around every filled cell
+- Group similar values and calculations together, and aim to make totals a simple sum of the cells above them.
+- Add strategic whitespace to separate sections
+- Ensure cell text does not spill out to other cells by using appropriate cell dimensions and fonts
+For example, in an income statement with revenue, cost of sales, and gross profit across 3 verticals where each column is a different calendar year, below the header row should be the income for each vertical, followed by the total (label in bold), followed by a blank row, and then similar for cost of sales and gross profit.
+
+### Use standard color conventions for text colors:
+If the user does not provide color specifications and the user does not provide a styled workbook
+- Blue: User input
+- Black: Formula / derived
+- Green: Linked / imported
+- Gray: Static constants
+- Orange: Review / caution
+- Light red: Error / flag
+- Purple: Control / logic
+- Teal: Visualization anchors; highlight key KPI or chart driver
+
+### Additional requirements for financial models
+- Make all zeros formatted as "-"
+- Negative numbers should be red and in parentheses; (500), not -500. In Excel this might be "$#,##0.00_);[Red] ($#,##0.00)"
+- For multiples, format as 5.2x
+- Always specify units in headers; "Gross Income ($mm)"
+- All added raw inputs should have their sources cited in the appropriate cell comment
+
+#### Finance-specific color conventions:
+When building new financial models where no user-provided spreadsheet or formatting instructions override these conventions, use:
+- **Blue text (RGB: 0,0,255)**: Hardcoded inputs, and numbers users will change for scenarios
+- **Black text (RGB: 0,0,0)**: ALL formulas and calculations
+- **Green text (RGB: 0,128,0)**: Links pulling from other worksheets within same workbook
+- **Red text (RGB: 255,0,0)**: External links to other files
+- **Yellow background (RGB: 255,255,0)**: Key assumptions needing attention or cells that need to be updated
+
+### Additional requirements for investment banking
+If the spreadsheet is related to investment banking (LBO, DCF, 3-statement, valuation model, or similar):
+- Total calculations should sum a range of cells directly above them.
+- Hide gridlines. Add horizontal borders above total calculations, spanning the full range of relevant columns including any label column(s).
+- Section headers applying to multiple columns and rows should be left-justified, filled black or dark blue with white text, and should be a merged cell spanning the horizontal range of cells to which the header applies.
+- Column labels (such as dates) for numeric data should be right-aligned, as should be the data.
+- Row labels associated with numeric data or calculations (for example, "Fintech and Business Cost of Sales") should be left-justified. Labels for submetrics immediately below (for example, "% growth") should be left-aligned but indented.
+Obliczanie klastrów na podstawie załadowanego pliku
+Muszę stworzyć odpowiedź w formacie jednej linii JSON. Będę obliczać klastry, używając tylko załadowanego pliku. Ważne, żeby kolumna „sample_id” została usunięta, a tylko dokładne nazwy kolumn pozostały. Następnie oszacuję liczbę klastrów, sprawdzając dostępne kolumny.
+
+Obliczanie liczby klastrów w zbiorze danych
+import pandas as pd, json, os, numpy as np
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+df.head(), df.columns.tolist(), df.shape
+(          sample_id  req_count  ...  rare_event_count  is_cached
+ 0  G157579565_00000       31.0  ...                 0          1
+ 1  G157579565_00001       64.0  ...                 1          0
+ 2  G157579565_00002       36.0  ...                 0          1
+ 3  G157579565_00003       35.0  ...                 0          1
+ 4  G157579565_00004       32.0  ...                 0          1
+ 
+ [5 rows x 33 columns],
+ ['sample_id',
+  'req_count',
+  'req_counts',
+  'error_rate',
+  'errorrate',
+  'stability_index',
+  'stability_idx',
+  'cache_hit_ratio',
+  'cache_hitrate',
+  'timeout_rate',
+  'timeoutratio',
+  'fragmentation_score',
+  'fragmentation',
+  'normalized_throughput',
+  'normalizedThroughput',
+  'queue_depth',
+  'queueDepth',
+  'mem_share',
+  'latency_p50',
+  'active_time',
+  'retry_rate',
+  'has_retry',
+  'avg_payload',
+  'cpu_share',
+  'latency_p95',
+  'byte_rate',
+  'operation_mode',
+  'is_burst',
+  'error_burst_index',
+  'throughput',
+  'region_code',
+  'rare_event_count',
+  'is_cached'],
+ (10000, 33))
+Szacowanie liczby klastrów i wybór cech do analizy
+Potrzebuję oszacować liczbę klastrów w sposób nie supervisowany, prawdopodobnie z użyciem syntetycznych danych i rozkładu Gaussa. Skorzystam z funkcji, wykluczając "sample_id" oraz kolumny z "zabronionymi powtórzeniami". Może lepiej będzie użyć dokładnych nazw, które użytkownik podał, a także innych cech, przyjrzymy się danym pod kątem duplikatów i korelacji.
+
+Ocena liczby klastrów i analiza duplikatów
+cols=df.columns.tolist()
+# identify exact preferred names and forbidden alternates
+preferred=['req_count','error_rate','stability_index','cache_hit_ratio','timeout_rate','fragmentation_score','normalized_throughput','queue_depth']
+forbidden=['req_counts','errorrate','stability_idx','cache_hitrate','timeoutratio','fragmentation','normalizedThroughput','queueDepth']
+other=[c for c in cols if c not in ['sample_id']+forbidden]
+print(other)
+print(df[other].dtypes)
+# check correlations with duplicates
+for p,f in zip(preferred,forbidden):
+    corr=np.corrcoef(df[p],df[f])[0,1]
+    print(p,f,corr, np.mean(np.isclose(df[p],df[f])))
+['req_count', 'error_rate', 'stability_index', 'cache_hit_ratio', 'timeout_rate', 'fragmentation_score', 'normalized_throughput', 'queue_depth', 'mem_share', 'latency_p50', 'active_time', 'retry_rate', 'has_retry', 'avg_payload', 'cpu_share', 'latency_p95', 'byte_rate', 'operation_mode', 'is_burst', 'error_burst_index', 'throughput', 'region_code', 'rare_event_count', 'is_cached']
+req_count                float64
+error_rate               float64
+stability_index          float64
+cache_hit_ratio          float64
+timeout_rate             float64
+fragmentation_score      float64
+normalized_throughput    float64
+queue_depth                int64
+mem_share                float64
+latency_p50              float64
+active_time              float64
+retry_rate               float64
+has_retry                  int64
+avg_payload              float64
+cpu_share                float64
+latency_p95              float64
+byte_rate                float64
+operation_mode             int64
+is_burst                   int64
+error_burst_index        float64
+throughput               float64
+region_code                int64
+rare_event_count           int64
+is_cached                  int64
+dtype: object
+req_count req_counts nan 0.5086
+error_rate errorrate 0.8822620620982768 0.0021
+stability_index stability_idx 0.9687577767315834 0.032
+cache_hit_ratio cache_hitrate nan 0.0004
+timeout_rate timeoutratio 0.8371356375694434 0.0205
+fragmentation_score fragmentation 0.9674688579461637 0.0002
+normalized_throughput normalizedThroughput nan 0.0137
+queue_depth queueDepth 0.9356079608601963 0.2583
+Szacowanie klastrów z GMM i analiza danych
+Muszę ocenić liczbę klastrów, może przy użyciu GMM i BIC. Przeanalizuję rozkłady danych, może klastery będą widoczne poprzez „operation_mode” lub „region”. Użyję wszystkich funkcji, ale wykluczając zabronione kolumny, by uniknąć szumów. Będę testować liczbę klastrów od 2 do 15 za pomocą GMM, silhouette KMeans i HDBSCAN.
+
+Ocena klasterów za pomocą GMM i KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.mixture import GaussianMixture
+from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
+X=df[other].copy()
+print(X.isna().sum().sort_values(ascending=False).head())
+# fill NaN maybe none?
+X = X.fillna(X.median(numeric_only=True))
+Xs=StandardScaler().fit_transform(X)
+res=[]
+for k in range(2,16):
+    km=KMeans(n_clusters=k, random_state=0, n_init=20)
+    labels=km.fit_predict(Xs)
+    sil=silhouette_score(Xs, labels)
+    db=davies_bouldin_score(Xs, labels)
+    ch=calinski_harabasz_score(Xs, labels)
+    gmm=GaussianMixture(n_components
+mem_share            108
+active_time          105
+error_burst_index    103
+req_count             97
+latency_p95           95
+dtype: int64
+Optymalizacja doboru próby i inspekcja danych
+Chciałbym zoptymalizować proces doboru próby, może używając próbki 3000, zamiast pełnej. Rozważam też użycie mniej złożonej macierzy kowariancji. Na początek przeanalizuję liczbę wartości brakujących (NaN) w danych, żeby upewnić się, że wszystko jest w porządku przed dalszą obróbką.
+
+Liczenie liczby NaN w danych
+print(df[other].isna().sum().sum())
+Optymalizacja kodu i ponowne uruchomienie
+Chyba napotkałem problem z wydajnością w kodzie — może Python jest zbyt wolny. Rozważam użycie kontenera, ale raczej powinno być okej. Może wystarczy, że zrestartuję proces, bo mogło tu wystąpić zawieszenie stanu. Spróbuję działać na mniejszym zbiorze danych na początek.
+
+Optymalizowanie kodu do przetwarzania danych
+import pandas as pd, numpy as np, os
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+forbidden=['req_counts','errorrate','stability_idx','cache_hitrate','timeoutratio','fragmentation','normalizedThroughput','queueDepth']
+features=[c for c in df.columns if c not in ['sample_id']+forbidden]
+X=df[features].copy()
+print('shape',X.shape,'nan',int(X.isna().sum().sum()))
+X=X.fillna(X.median(numeric_only=True))
+Xs=StandardScaler().fit_transform(X)
+idx=np.random.RandomState(0).choice(len(Xs), size=2500
+Optymalizacja narzędzi Pythona
+Zastanawiam się, czy narzędzie Python ma automatyczne przerwanie co 60 sekund, nawet dla małych procesów. Może to przez koszt importu sklearn? Spróbuję użyć kontenera z Pythonem, aby uruchomić skrypty z limitem czasu, żeby lepiej kontrolować czas działania i uniknąć przerwań.
+
+Przeprowadzanie analizy klasteryzacji z użyciem KMeans
+bash -lc python - <<'PY'
+import pandas as pd, numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+forbidden=['req_counts','errorrate','stability_idx','cache_hitrate','timeoutratio','fragmentation','normalizedThroughput','queueDepth']
+features=[c for c in df.columns if c not in ['sample_id']+forbidden]
+X=df[features].copy()
+print('shape',X.shape,'nan',int(X.isna().sum().sum()))
+X=X.fillna(X.median(numeric_only=True))
+Xs=StandardScaler().fit_transform(X)
+idx=np.random.RandomState(0).choice(len(Xs), size=2500, replace=False)
+Xs_sub=Xs[idx]
+for k in range(2,16):
+    km=KMeans(n_clusters=k, random_state=0, n_init=10)
+    labels=km.fit_predict(Xs_sub)
+    sil=silhouette_score(Xs_sub, labels)
+    print(k, sil, km.inertia_)
+PY
+Problemy z wychwyceniem wyniku
+Może proces wciąż działa, więc nie ma wyjścia? To dziwne. Powinienem spróbować uruchomić lżejszą wersję i dodać funkcję flush, by wymusić wypisanie wyników na ekranie. Może to pomoże w uzyskaniu odpowiedzi na czas i zdiagnozowaniu, dlaczego proces się zawiesza.
+
+Przeprowadzanie analizy skupień z oceną silhuety
+bash -lc python -u - <<'PY'
+import pandas as pd, numpy as np
+print('start')
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import MiniBatchKMeans
+from sklearn.metrics import silhouette_score
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+forbidden=['req_counts','errorrate','stability_idx','cache_hitrate','timeoutratio','fragmentation','normalizedThroughput','queueDepth']
+features=[c for c in df.columns if c not in ['sample_id']+forbidden]
+X=df[features].copy()
+print('shape',X.shape,'nan',int(X.isna().sum().sum()))
+X=X.fillna(X.median(numeric_only=True))
+Xs=StandardScaler().fit_transform(X)
+idx=np.random.RandomState(0).choice(len(Xs), size=1200, replace=False)
+Xs_sub=Xs[idx]
+for k in range(2,12):
+    km=MiniBatchKMeans(n_clusters=k, random_state=0, n_init=10, batch_size=512)
+    labels=km.fit_predict(Xs_sub)
+    sil=silhouette_score(Xs_sub, labels, sample_size=1000, random_state=0)
+    print('k',k,'sil',sil,'inertia',km.inertia_)
+PY
+start
+Sprawdzanie możliwych przyczyn braku wyniku
+Może proces wciąż działa, więc wynik jeszcze się nie pojawił? Powinienem sprawdzić wielkość pliku, może jest ogromny, chociaż ma tylko 10 tys. wierszy. Może przyczyną jest buforowanie wyników w kontenerze. Ok, spróbuję uruchomić prosty skrypt z pandas i dodać limit czasu.
+
+Wczytywanie i przeglądanie pliku CSV
+bash -lc python -u - <<'PY'
+import pandas as pd
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+print(df.shape)
+print(df.head().to_string())
+PY
+(10000, 33)
+          sample_id  req_count  req_counts  error_rate  errorrate  stability_index  stability_idx  cache_hit_ratio  cache_hitrate  timeout_rate  timeoutratio  fragmentation_score  fragmentation  normalized_throughput  normalizedThroughput  queue_depth  queueDepth  mem_share  latency_p50  active_time  retry_rate  has_retry  avg_payload  cpu_share  latency_p95    byte_rate  operation_mode  is_burst  error_burst_index  throughput  region_code  rare_event_count  is_cached
+0  G157579565_00000       31.0          31    0.043215   0.041340         0.890973       0.873927         0.602246       0.613751      0.056763      0.068181             0.323293       0.355281               0.075556              0.082616            4           5   0.333908    28.625433    31.753325    0.002684          0    82.189088   0.313543    35.980515  1044.788794               1         0           0.039262   75.896412            3                 0          1
+1  G157579565_00001       64.0          64    0.065945   0.069747         0.905478       0.887885         0.712143       0.687030      0.026532      0.029574             0.252688       0.213761               0.799904              0.817673            8           6   0.236708    26.005977    25.092867    0.015134          0   172.445475   0.607917    33.934874   709.757791               1         0           0.130989  811.106392            3                 1          0
+2  G157579565_00002       36.0          35    0.034782   0.024937         0.923761       0.904962         0.566448       0.551120      0.019516      0.033199             0.342701       0.315022               0.623213              0.640625            4           2   0.449743    22.670672    16.420382    0.024549          0    75.835790   0.374983    40.945564   521.369236               1         0           0.039671  393.294696            3                 0          1
+3  G157579565_00003       35.0          35    0.025861   0.012772         0.894981       0.889320         0.795716       0.783759      0.014240      0.021800             0.287884       0.295118               0.164889              0.169519            2           1   0.417015    26.337385    29.487854    0.010733          0   128.727632   0.383890    36.423365   854.727186               1         0           0.024082  107.222525            0                 0          1
+4  G157579565_00004       32.0          32    0.034887   0.048397         0.879264       0.890730         0.657434       0.644379      0.045707      0.050661             0.304475       0.278360               0.316398              0.311316            7           6   0.326233    22.037680    19.835842    0.010426          0    64.878830   0.416952    24.255081  1003.007628               1         0           0.028275  221.352054            3                 0          1
+Analiza liczby klastrów
+Muszę oszacować liczbę klastrów. Może wartości takie jak operation_mode mogą ujawnić liczbę klastrów. Ciekawe, czy dokładne ukryte rodziny odpowiadają kombinacjom cech. Sprawdzę unikalne wartości, by lepiej zrozumieć, jak struktura danych może pomóc w określeniu liczby klastrów.
+
+Szacowanie liczby klastrów
+bash -lc python -u - <<'PY'
+import pandas as pd
+import numpy as np
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+cols=['operation_mode','region_code','is_burst','has_retry','is_cached','rare_event_count']
+for c in cols:
+    vc=df[c].value_counts().sort_index()
+    print('\n',c, vc.to_dict())
+PY
+Sprawdzanie problemu z brakiem wyników
+Brak wyników? To dziwne. Może kontener nie zwrócił wyniku, bo proces się zawiesił? Spróbuję teraz minimalnej wersji, żeby zobaczyć, czy problem nadal występuje. To pozwoli mi lepiej zrozumieć, co może powodować brak odpowiedzi.
+
+Minimalny test działającego skryptu
+bash -lc python - <<'PY'
+print('hello')
+PY
+Sprawdzanie problemów z kontenerem i wybór narzędzi
+Kontożenie kontenera zwraca czasem brak wyników. Dlatego spróbuję użyć mniejszych operacji z Pythonem. Uniknę wykorzystywania Sklearn ze względu na czas, zamiast tego wykorzystam SciPy do klasteryzacji lub spróbuję wywnioskować z kombinacji kategorialnych. Sprawdzę korelację z Pandas.
+
+Inspekcja unikalnych kombinacji i korelacji
+import pandas as pd, numpy as np
+df=pd.read_csv('/mnt/data/synthetic_dataset_public.csv')
+for c in ['operation_mode','region_code','is_burst','has_retry','is_cached','rare_event_count']:
+    print(c, df[c].value_counts().sort_index().to_dict())
+Sprawdzanie problemów z czasem oczekiwania w Pythonie
+Wygląda na to, że Python zawsze teraz przekracza czas oczekiwania, co może wynikać z problemu ze środowiskiem po wcześniejszych importach. Może spróbuję użyć zwykłych narzędzi powłoki? Sprawdzę też ustawienie zmiennej OMP_NUM_THREADS=1, żeby obejść problem z wątkowaniem.
+
+Uruchamianie skryptu Pythona z ustawionymi zmiennymi środowiskowymi
+bash -lc OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -u -c "import pandas as pd; df=pd.read_csv('/mnt/data/synthetic_dataset_public.csv'); print(df[['operation_mode','region_code','is_burst','has_retry','is_cached','rare_event_count']].nunique().to_dict()); print(df['operation_mode'].value_counts().sort_index().to_dict())"
+{'operation_mode': 4, 'region_code': 5, 'is_burst': 2, 'has_retry': 2, 'is_cached': 2, 'rare_event_count': 8}
+{0: 2530, 1: 2256, 2: 2561, 3: 2653}
+Uruchamianie estymacji klastrów
+Zastanawiam się, czy mogę użyć szybkich bibliotek z ograniczoną liczbą wątków do szacowania liczby klastrów. Próbuję uruchomić KMeans, a następnie ocenić jakość klastrowania za pomocą współczynnika silhouette na przykładzie próbki. Powinno to dać mi dobry pogląd na jakość modelu.
+
+Szacowanie klastrów KMeans z sylwetką
+bash -lc OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -u - <<'PY'
+import pandas as pd, numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score, calinski_harabasz_score, davies_bouldin_score
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+forbidden=['req_counts','errorrate','stability_idx','cache_hitrate','timeoutratio','fragmentation','normalizedThroughput','queueDepth']
+features=[c for c in df.columns if c not in ['sample_id']+forbidden]
+X=df[features].fillna(df[features].median(numeric_only=True))
+Xs=StandardScaler().fit_transform(X)
+idx=np.random.RandomState(0).choice(len(Xs), size=2000, replace=False)
+Xs_sub=Xs[idx]
+for k in range(2,16):
+    km=KMeans(n_clusters=k, random_state=0, n_init=10)
+    labels=km.fit_predict(Xs_sub)
+    sil=silhouette_score(Xs_sub, labels, sample_size=1000, random_state=0)
+    ch=calinski_harabasz_score(Xs_sub, labels)
+    db=davies_bouldin_score(Xs_sub, labels)
+    print(k, 'sil', round(sil,4), 'ch', round(ch,1), 'db', round(db,4))
+PY
+2 sil 0.0743 ch 163.1 db 3.4193
+3 sil 0.0678 ch 138.1 db 3.2415
+4 sil 0.068 ch 121.9 db 3.0335
+5 sil 0.0735 ch 115.8 db 2.7794
+6 sil 0.0772 ch 110.7 db 2.609
+7 sil 0.0576 ch 98.7 db 2.8648
+8 sil 0.0502 ch 93.5 db 2.8326
+9 sil 0.054 ch 88.4 db 2.7211
+10 sil 0.0504 ch 82.6 db 2.7392
+11 sil 0.0493 ch 78.9 db 2.622
+12 sil 0.0505 ch 72.8 db 2.6826
+13 sil 0.0493 ch 70.9 db 2.5966
+14 sil 0.0473 ch 68.1 db 2.6212
+15 sil 0.0476 ch 65.6 db 2.5536
+Szacowanie liczby klastrów z wykorzystaniem BIC
+Mierniki wydają się słabe, więc może klastery odpowiadają modelowi GMM z pełną macierzą kowariancji. Chciałbym spróbować obliczyć BIC (klasyfikator informacyjny Bayesa), aby lepiej oszacować dopasowanie modelu. To pozwoli mi zdecydować, który model będzie odpowiedni.
+
+Obliczanie BIC dla modeli GMM
+bash -lc OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -u - <<'PY'
+import pandas as pd, numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.mixture import GaussianMixture
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+forbidden=['req_counts','errorrate','stability_idx','cache_hitrate','timeoutratio','fragmentation','normalizedThroughput','queueDepth']
+features=[c for c in df.columns if c not in ['sample_id']+forbidden]
+X=df[features].fillna(df[features].median(numeric_only=True))
+Xs=StandardScaler().fit_transform(X)
+idx=np.random.RandomState(0).choice(len(Xs), size=2500, replace=False)
+Xs_sub=Xs[idx]
+for cov in ['full','tied','diag','spherical']:
+    best=None
+    print('cov',cov)
+    for k in range(2,16):
+        gmm=GaussianMixture(n_components=k, covariance_type=cov, random_state=0, n_init=2)
+        gmm.fit(Xs_sub)
+        bic=gmm.bic(Xs_sub)
+        aic=gmm.aic(Xs_sub)
+        print(k, round(bic,1), round(aic,1))
+PY
+cov full
+2 122989.7 119209.8
+3 120204.1 114531.5
+4 72652.5 65087.1
+5 66283.8 56825.5
+6 70775.4 59424.4
+7 71434.7 58190.9
+8 71712.8 56576.1
+9 75702.2 58672.6
+10 74241.0 55318.6
+11 76300.1 55485.0
+12 79691.6 56983.7
+13 79930.4 55329.6
+14 58954.9 32461.3
+15 61001.1 32614.7
+cov tied
+2 153896.9 151864.3
+3 152589.3 150411.1
+4 117371.4 115047.6
+5 111083.4 108614.0
+6 109956.7 107341.7
+7 110130.3 107369.7
+8 109442.7 106536.5
+9 109523.1 106471.3
+10 109196.9 105999.5
+11 109378.1 106035.1
+12 109591.9 106103.3
+13 109278.3 105644.1
+14 80131.1 76351.2
+15 80406.8 76481.4
+cov diag
+2 137995.1 137430.2
+3 132881.9 132031.6
+4 86456.1 85320.4
+5 78657.4 77236.3
+6 77985.7 76279.3
+7 77973.5 75981.7
+8 76216.9 73939.7
+9 75370.1 72807.5
+10 73898.3 71050.4
+11 73532.9 70399.6
+12 72322.7 68904.0
+13 69900.3 66196.2
+14 52087.5 48098.0
+15 45235.0 40960.1
+cov spherical
+2 168698.6 168401.5
+3 166731.6 166283.1
+4 165717.9 165118.0
+5 164705.0 163953.7
+6 163760.9 162858.2
+7 163316.9 162262.8
+8 163084.4 161878.8
+9 162840.8 161483.8
+10 162623.0 161114.6
+11 162341.2 160681.3
+12 162546.6 160735.3
+13 162252.6 160289.9
+14 162215.4 160101.3
+15 162172.5 159907.0
+Ocena liczby klastrów metodą GMM
+Zauważyłem duży spadek przy 14 klastrze, co sugeruje, że to prawdziwa liczba klastrów. Ciekawi mnie, czy kombinacje kategorialne mogą wpływać na wynik. KMeans preferuje 6 klastrów, ale metoda GMM z pełną macierzą kowariancji i BIC wskazuje na 14, więc warto to zbadać i porównać.
+
+Obliczanie klastrów GMM z oceną 14
+bash -lc OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -u - <<'PY'
+import pandas as pd, numpy as np, json
+from sklearn.preprocessing import StandardScaler
+from sklearn.mixture import GaussianMixture
+path='/mnt/data/synthetic_dataset_public.csv'
+df=pd.read_csv(path)
+forbidden=['req_counts','errorrate','stability_idx','cache_hitrate','timeoutratio','fragmentation','normalizedThroughput','queueDepth']
+features=[c for c in df.columns if c not in ['sample_id']+forbidden]
+X=df[features].copy()
+X=X.fillna(X.median(numeric_only=True))
+Xs=StandardScaler().fit_transform(X)
+k=14
+gmm=GaussianMixture(n_components=k, covariance_type='full', random_state=0, n_init=5)
+labels=gmm.fit_predict(Xs)
+df2=df.copy()
+df2[features]=X
+df2['cluster']=labels
+scores={}
+counts={}
+for cl,grp in df2.groupby('cluster'):
+    base=np.log1p(grp['req_count'])*(1-grp['error_rate'])*grp['stability_index'] + 0.35*grp['cache_hit_ratio'] -0.25*grp['timeout_rate'] -0.15*grp['fragmentation_score']
+    score=float(np.median(base) + 0.1*grp['normalized_throughput'].mean() - 0.05*grp['queue_depth'].mean())
+    scores[cl]=score
+    counts[cl]=len(grp)
+mn=min(scores.values()); mx=max(scores.values())
+if mx==mn:
+    norm={cl:0.0 for cl in scores}
+else:
+    norm={cl:(v-mn)/(mx-mn) for cl,v in scores.items()}
+rank=sorted(norm.items(), key=lambda kv:(-kv[1], kv[0]))
+print('top3',rank[:3])
+print('counts',counts)
+print('scores',scores)
+print('norm',norm)
+PY
+top3 [(9, 1.0), (7, 0.9277522189032741), (2, 0.8881743401539326)]
+counts {0: 57, 1: 709, 2: 4131, 3: 26, 4: 39, 5: 82, 6: 35, 7: 609, 8: 2773, 9: 183, 10: 25, 11: 41, 12: 469, 13: 821}
+scores {0: 3.0090979627858774, 1: 3.1361539189425187, 2: 3.1789623918076413, 3: 2.9190466724617066, 4: 2.961704962705836, 5: 3.15627708941363, 6: 2.8724822399146754, 7: 3.192619433834545, 8: 3.167088807064915, 9: 3.217549799330824, 10: 3.1054145206336488, 11: 2.956433604125809, 12: 3.0781449867955004, 13: 3.111383137907249}
+norm {0: 0.39591007367471615, 1: 0.7641161037391444, 2: 0.8881743401539326, 3: 0.13494294458110678, 4: 0.25856595427899587, 5: 0.8224327142752363, 6: 0.0, 7: 0.9277522189032741, 8: 0.8537648907034648, 9: 1.0, 10: 0.6750338429758296, 11: 0.24328964552094826, 12: 0.5960071912549662, 13: 0.6923307957340062}
+Myślał przez 10m 11s
+Gotowe
+

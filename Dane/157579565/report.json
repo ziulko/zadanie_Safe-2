@@ -1,0 +1,195 @@
+{
+  "seed": 157579565,
+  "quality_report": {
+    "initial_eval": {
+      "macro_f1": 0.4199964728274363,
+      "balanced_accuracy": 0.4260195739389653,
+      "benign_recall": 0.3161764705882353,
+      "n_eval_samples": 3000
+    },
+    "final_eval": {
+      "macro_f1": 0.41074205574440353,
+      "balanced_accuracy": 0.4198541801740422,
+      "benign_recall": 0.3161764705882353,
+      "n_eval_samples": 3000
+    },
+    "corr_report": {
+      "removed_features": [],
+      "protected_features": [
+        "cache_hit_ratio",
+        "error_rate",
+        "fragmentation_score",
+        "normalized_throughput",
+        "queue_depth",
+        "req_count",
+        "stability_index",
+        "timeout_rate"
+      ],
+      "max_abs_corr": 0.9110441022682959,
+      "top_pairs": []
+    },
+    "mitigation_history": [],
+    "used_leaky_features": [
+      "normalized_throughput",
+      "fragmentation_score",
+      "timeout_rate",
+      "cpu_share",
+      "error_rate",
+      "mem_share",
+      "retry_rate",
+      "latency_p95",
+      "cache_hit_ratio",
+      "error_burst_index",
+      "latency_p50",
+      "req_count"
+    ],
+    "n_rows_final": 10000,
+    "n_columns_final_internal": 35,
+    "n_columns_public": 33,
+    "family_counts_internal": {
+      "0": 905,
+      "1": 1421,
+      "2": 662,
+      "3": 645,
+      "4": 1057,
+      "5": 1234,
+      "6": 1038,
+      "7": 1026,
+      "8": 1128,
+      "9": 884
+    }
+  },
+  "benchmark_report": [
+    {
+      "model": "rf",
+      "macro_f1": 0.40070872675426356,
+      "balanced_accuracy": 0.4089984496854419
+    },
+    {
+      "model": "extra_trees",
+      "macro_f1": 0.3796502219874379,
+      "balanced_accuracy": 0.3961155626283245
+    },
+    {
+      "model": "logreg",
+      "macro_f1": 0.1713189938126022,
+      "balanced_accuracy": 0.19612774496483892
+    },
+    {
+      "model": "gb",
+      "macro_f1": 0.5032648493518229,
+      "balanced_accuracy": 0.5035043588454761
+    },
+    {
+      "model": "histgb",
+      "macro_f1": 0.5384171202625269,
+      "balanced_accuracy": 0.5391044654089546
+    }
+  ],
+  "leak_report": {
+    "single_feature_scores": {},
+    "mutual_information": {
+      "timeout_rate": 0.01817394706451414,
+      "cpu_share": 0.012909697725578484,
+      "fragmentation_score": 0.020221750365481794,
+      "normalized_throughput": 0.031992434480326404
+    },
+    "rf_top_importances": {
+      "fragmentation_score": 0.08763513202620045,
+      "timeout_rate": 0.08624548255751394,
+      "normalized_throughput": 0.07598509966470668,
+      "error_rate": 0.06320769086017415,
+      "mem_share": 0.06195213374824788,
+      "retry_rate": 0.05298824628239007,
+      "cpu_share": 0.05258183057395113,
+      "latency_p95": 0.05050083709055959,
+      "cache_hit_ratio": 0.046489232223686755,
+      "error_burst_index": 0.04487183013571739,
+      "latency_p50": 0.04417459433456696,
+      "req_count": 0.04267589480242147
+    },
+    "combined_ranked": [
+      {
+        "feature": "normalized_throughput",
+        "score": 0.10797753414503308
+      },
+      {
+        "feature": "fragmentation_score",
+        "score": 0.10785688239168224
+      },
+      {
+        "feature": "timeout_rate",
+        "score": 0.10441942962202808
+      },
+      {
+        "feature": "cpu_share",
+        "score": 0.06549152829952962
+      },
+      {
+        "feature": "error_rate",
+        "score": 0.06320769086017415
+      },
+      {
+        "feature": "mem_share",
+        "score": 0.06195213374824788
+      },
+      {
+        "feature": "retry_rate",
+        "score": 0.05298824628239007
+      },
+      {
+        "feature": "latency_p95",
+        "score": 0.05050083709055959
+      },
+      {
+        "feature": "cache_hit_ratio",
+        "score": 0.046489232223686755
+      },
+      {
+        "feature": "error_burst_index",
+        "score": 0.04487183013571739
+      },
+      {
+        "feature": "latency_p50",
+        "score": 0.04417459433456696
+      },
+      {
+        "feature": "req_count",
+        "score": 0.04267589480242147
+      }
+    ],
+    "chosen_features": [
+      "normalized_throughput",
+      "fragmentation_score",
+      "timeout_rate",
+      "cpu_share",
+      "error_rate",
+      "mem_share",
+      "retry_rate",
+      "latency_p95",
+      "cache_hit_ratio",
+      "error_burst_index",
+      "latency_p50",
+      "req_count"
+    ]
+  },
+  "answer": {
+    "top3": [
+      "family_05",
+      "family_09",
+      "family_02"
+    ],
+    "n_families": 9,
+    "family_counts": {
+      "family_01": 1421,
+      "family_02": 662,
+      "family_03": 645,
+      "family_04": 1057,
+      "family_05": 1234,
+      "family_06": 1038,
+      "family_07": 1026,
+      "family_08": 1128,
+      "family_09": 884
+    }
+  }
+}

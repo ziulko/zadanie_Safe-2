@@ -1,0 +1,14 @@
+[
+  "normalized_throughput",
+  "fragmentation_score",
+  "timeout_rate",
+  "cpu_share",
+  "error_rate",
+  "mem_share",
+  "retry_rate",
+  "latency_p95",
+  "cache_hit_ratio",
+  "error_burst_index",
+  "latency_p50",
+  "req_count"
+]
